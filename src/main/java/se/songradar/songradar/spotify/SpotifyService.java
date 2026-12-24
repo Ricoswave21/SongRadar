@@ -1,13 +1,14 @@
 package se.songradar.songradar.spotify;
 
+import kong.unirest.core.HttpResponse;
+import kong.unirest.core.JsonNode;
+import kong.unirest.core.Unirest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClient;
 
 @Service
 public class SpotifyService{
 
-    private final RestClient restClient = RestClient.create();
     private final String clientId;
     private final String clientSecret;
 
@@ -19,7 +20,25 @@ public class SpotifyService{
 
     }
 
+    public String getToken() {
+        HttpResponse<JsonNode> response = Unirest.post("https://accounts.spotify.com/api/token")
+                .basicAuth(clientId, clientSecret)
+                .field("grant_type", "client_credentials")
+                .asJson();
 
+        if (!response.isSuccess()) {
+            throw new IllegalStateException("Token error " + response.getStatus());
+        }
+
+        JsonNode json = response.getBody();
+        return json.getObject().getString("access_token");
+    }
+
+    ///  Tillfällig kod för testning
+//    @EventListener(ApplicationReadyEvent.class)
+//    public void testToken() {
+//        System.out.println("Token: " + (getToken() != null));
+//    }
 
 
 }
