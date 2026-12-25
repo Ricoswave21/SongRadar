@@ -3,8 +3,11 @@ package se.songradar.songradar.spotify;
 import kong.unirest.core.HttpResponse;
 import kong.unirest.core.JsonNode;
 import kong.unirest.core.Unirest;
+import kong.unirest.core.json.JSONArray;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 
 @Service
 public class SpotifyService{
@@ -34,11 +37,42 @@ public class SpotifyService{
         return json.getObject().getString("access_token");
     }
 
-    ///  Tillfällig kod för testning
+    public String searchTrack(String artist, String title){
+        HttpResponse<JsonNode> response = Unirest.get("https://api.spotify.com/v1/search")
+                .header("Authorization", "Bearer " + getToken())
+                .queryString("q", artist + " " + title)
+                .queryString("type", "track")
+                .queryString("limit", 1)
+                .asJson();
+        if (!response.isSuccess()) {
+            throw new IllegalStateException("Response error " + response.getStatus());
+        }
+
+        JSONArray items = response.getBody().getObject()
+                .getJSONObject("tracks")
+                .getJSONArray("items");
+
+        if (items.isEmpty()) {
+            return null;
+        }
+
+        return items.getJSONObject(0)
+                .getJSONObject("external_urls")
+                .getString("spotify");
+
+    }
+
+    //testa token true eller false
 //    @EventListener(ApplicationReadyEvent.class)
 //    public void testToken() {
 //        System.out.println("Token: " + (getToken() != null));
 //    }
 
+
+     // testa spotify hämta en låt
+//    @EventListener(ApplicationReadyEvent.class)
+//    public void testSearch() {
+//        System.out.println("Länk: " + searchTrack("ABBA", "Dancing Queen"));
+//    }
 
 }
